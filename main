@@ -1,0 +1,672 @@
+# ==================== search_trees.py ====================
+"""
+SearchTrees.py
+Course Schedule Trees Project - CSC 223
+Binary Search Tree and AVL Tree implementations with height() methods.
+"""
+
+# ---------------------------------------------------------
+# ---------------  BINARY SEARCH TREE (BST) ---------------
+# ---------------------------------------------------------
+
+class _BSTNode:
+    """Node of a Binary Search Tree."""
+    __slots__ = "key", "value", "left", "right"
+
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
+        self.left = None
+        self.right = None
+
+
+class BSTMap:
+    """Unbalanced Binary Search Tree Map."""
+
+    def __init__(self):
+        self._root = None
+
+    def insert(self, key, value):
+        """Insert or update a key-value pair."""
+        self._root = self._insert_recursive(self._root, key, value)
+
+    def _insert_recursive(self, node, key, value):
+        if node is None:
+            return _BSTNode(key, value)
+        if key < node.key:
+            node.left = self._insert_recursive(node.left, key, value)
+        elif key > node.key:
+            node.right = self._insert_recursive(node.right, key, value)
+        else:
+            node.value = value
+        return node
+
+    def search(self, key):
+        """Return the value matching key, or None if not found."""
+        return self._search_recursive(self._root, key)
+
+    def _search_recursive(self, node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            return self._search_recursive(node.left, key)
+        elif key > node.key:
+            return self._search_recursive(node.right, key)
+        else:
+            return node.value
+
+    def inorder_items(self):
+        """Yield (key, value) pairs in sorted order."""
+        yield from self._inorder_recursive(self._root)
+
+    def _inorder_recursive(self, node):
+        if node is not None:
+            yield from self._inorder_recursive(node.left)
+            yield (node.key, node.value)
+            yield from self._inorder_recursive(node.right)
+
+    def height(self):
+        """Return the height of the BST."""
+        return self._height_recursive(self._root)
+    
+    def _height_recursive(self, node):
+        """Helper method to compute height recursively."""
+        if node is None:
+            return -1
+        left_height = self._height_recursive(node.left)
+        right_height = self._height_recursive(node.right)
+        return 1 + max(left_height, right_height)
+
+
+# ---------------------------------------------------------
+# ---------------------- AVL TREE MAP ---------------------
+# ---------------------------------------------------------
+
+class _AVLNode:
+    """Node of an AVL Tree."""
+    __slots__ = "key", "value", "left", "right", "height"
+
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
+        self.left = None
+        self.right = None
+        self.height = 0
+
+
+class AVLTreeMap:
+    """Self-balancing AVL Tree Map."""
+
+    def __init__(self):
+        self._root = None
+
+    def insert(self, key, value):
+        self._root = self._insert_recursive(self._root, key, value)
+
+    def _insert_recursive(self, node, key, value):
+        if node is None:
+            return _AVLNode(key, value)
+        if key < node.key:
+            node.left = self._insert_recursive(node.left, key, value)
+        elif key > node.key:
+            node.right = self._insert_recursive(node.right, key, value)
+        else:
+            node.value = value
+            return node
+        
+        node.height = 1 + max(self._get_height(node.left), self._get_height(node.right))
+        balance = self._get_balance(node)
+        
+        if balance > 1 and key < node.left.key:
+            return self._rotate_right(node)
+        if balance < -1 and key > node.right.key:
+            return self._rotate_left(node)
+        if balance > 1 and key > node.left.key:
+            node.left = self._rotate_left(node.left)
+            return self._rotate_right(node)
+        if balance < -1 and key < node.right.key:
+            node.right = self._rotate_right(node.right)
+            return self._rotate_left(node)
+        
+        return node
+
+    def search(self, key):
+        return self._search_recursive(self._root, key)
+
+    def _search_recursive(self, node, key):
+        if node is None:
+            return None
+        if key < node.key:
+            return self._search_recursive(node.left, key)
+        elif key > node.key:
+            return self._search_recursive(node.right, key)
+        else:
+            return node.value
+
+    def inorder_items(self):
+        yield from self._inorder_recursive(self._root)
+
+    def _inorder_recursive(self, node):
+        if node:
+            yield from self._inorder_recursive(node.left)
+            yield (node.key, node.value)
+            yield from self._inorder_recursive(node.right)
+
+    def _get_height(self, node):
+        return node.height if node else -1
+
+    def _get_balance(self, node):
+        return self._get_height(node.left) - self._get_height(node.right)
+
+    def _rotate_left(self, z):
+        y = z.right
+        T2 = y.left
+        y.left = z
+        z.right = T2
+        z.height = 1 + max(self._get_height(z.left), self._get_height(z.right))
+        y.height = 1 + max(self._get_height(y.left), self._get_height(y.right))
+        return y
+
+    def _rotate_right(self, z):
+        y = z.left
+        T3 = y.right
+        y.right = z
+        z.left = T3
+        z.height = 1 + max(self._get_height(z.left), self._get_height(z.right))
+        y.height = 1 + max(self._get_height(y.left), self._get_height(y.right))
+        return y
+
+    def height(self):
+        """Return the height of the AVL tree."""
+        return self._height_recursive(self._root)
+    
+    def _height_recursive(self, node):
+        """Helper method to compute height recursively."""
+        if node is None:
+            return -1
+        left_height = self._height_recursive(node.left)
+        right_height = self._height_recursive(node.right)
+        return 1 + max(left_height, right_height)
+
+
+# ==================== schedule_item.py ====================
+"""
+schedule_item.py
+Data model for a single course schedule entry.
+"""
+
+class ScheduleItem:
+    """Represents a single course in the schedule."""
+    
+    def __init__(self, subject, catalog, section, title, instructor, credits):
+        self.subject = subject
+        self.catalog = catalog
+        self.section = section
+        self.title = title
+        self.instructor = instructor
+        self.credits = credits
+    
+    def get_key(self):
+        """Return the composite key for this course."""
+        return f"{self.subject}-{self.catalog}-{self.section}"
+    
+    def __str__(self):
+        return f"{self.subject} {self.catalog}-{self.section}: {self.title} ({self.credits} cr) - {self.instructor}"
+    
+    def __repr__(self):
+        return (f"ScheduleItem(subject={self.subject!r}, catalog={self.catalog!r}, "
+                f"section={self.section!r}, title={self.title!r})")
+
+
+# ==================== schedule.py ====================
+"""
+schedule.py
+Course schedule management using tree data structures.
+"""
+
+import csv
+from search_trees import BSTMap, AVLTreeMap
+from schedule_item import ScheduleItem
+
+
+class Schedule:
+    """Course schedule manager with tree-based storage."""
+    
+    def __init__(self, tree_type='BST'):
+        self._tree_type = tree_type
+        if tree_type == 'BST':
+            self._tree = BSTMap()
+        elif tree_type == 'AVL':
+            self._tree = AVLTreeMap()
+        else:
+            raise ValueError("tree_type must be 'BST' or 'AVL'")
+        self._course_count = 0
+    
+    def add_course(self, schedule_item):
+        """Add a course to the schedule."""
+        key = schedule_item.get_key()
+        self._tree.insert(key, schedule_item)
+        self._course_count += 1
+    
+    def search_by_key(self, key):
+        """Search for a course by its composite key."""
+        return self._tree.search(key)
+    
+    def search_by_course_code(self, subject, catalog, section):
+        """Search for a course by subject, catalog, and section."""
+        key = f"{subject}-{catalog}-{section}"
+        return self._tree.search(key)
+    
+    def get_all_courses(self):
+        """Return all courses in sorted order by key."""
+        return list(self._tree.inorder_items())
+    
+    def search_by_subject(self, subject):
+        """Find all courses for a given subject."""
+        results = []
+        for key, item in self._tree.inorder_items():
+            if item.subject == subject:
+                results.append(item)
+        return results
+    
+    def search_by_instructor(self, instructor_name):
+        """Find all courses taught by a given instructor."""
+        results = []
+        search_name = instructor_name.lower()
+        for key, item in self._tree.inorder_items():
+            if search_name in item.instructor.lower():
+                results.append(item)
+        return results
+    
+    def get_height(self):
+        """Return the height of the underlying tree."""
+        return self._tree.height()
+    
+    def get_tree_type(self):
+        """Return the type of tree being used."""
+        return self._tree_type
+    
+    def get_course_count(self):
+        """Return the number of courses in the schedule."""
+        return self._course_count
+    
+    def load_from_csv(self, filename):
+        """Load course data from a CSV file."""
+        success_count = 0
+        error_count = 0
+        
+        try:
+            with open(filename, 'r', encoding='utf-8') as file:
+                reader = csv.DictReader(file)
+                for row_num, row in enumerate(reader, start=2):
+                    try:
+                        item = ScheduleItem(
+                            subject=row['Subject'].strip(),
+                            catalog=row['Catalog'].strip(),
+                            section=row['Section'].strip(),
+                            title=row['Title'].strip(),
+                            instructor=row['Instructor'].strip(),
+                            credits=row['Credits'].strip()
+                        )
+                        self.add_course(item)
+                        success_count += 1
+                    except (KeyError, ValueError) as e:
+                        error_count += 1
+                        print(f"Warning: Error processing row {row_num}: {e}")
+        except FileNotFoundError:
+            raise FileNotFoundError(f"Could not find file: {filename}")
+        except Exception as e:
+            raise Exception(f"Error reading CSV file: {e}")
+        
+        return success_count, error_count
+    
+    def get_statistics(self):
+        """Return statistics about the schedule."""
+        return {
+            'tree_type': self._tree_type,
+            'course_count': self._course_count,
+            'height': self.get_height()
+        }
+
+
+# ==================== main.py ====================
+"""
+main.py
+Course Schedule System - Main Program
+"""
+
+from schedule import Schedule
+import math
+
+
+def print_header():
+    print("=" * 70)
+    print("        COURSE SCHEDULE SYSTEM - TREE-BASED IMPLEMENTATION")
+    print("=" * 70)
+
+
+def print_menu():
+    print("\n" + "=" * 70)
+    print("MAIN MENU")
+    print("=" * 70)
+    print("1.  Load course data from CSV")
+    print("2.  Search by course code (Subject-Catalog-Section)")
+    print("3.  Display all courses")
+    print("4.  Search by subject")
+    print("5.  Search by instructor")
+    print("6.  Display tree statistics (height, count, type)")
+    print("7.  Switch tree type (BST/AVL)")
+    print("8.  Compare BST vs AVL heights")
+    print("9.  Exit")
+    print("=" * 70)
+
+
+def load_csv_data(schedule):
+    print("\n--- Load Course Data ---")
+    filename = input("Enter CSV filename (or press Enter for 'courses_2023.csv'): ").strip()
+    if not filename:
+        filename = "courses_2023.csv"
+    
+    try:
+        print(f"\nLoading data from {filename}...")
+        success_count, error_count = schedule.load_from_csv(filename)
+        print(f"\n✓ Successfully loaded {success_count} courses")
+        if error_count > 0:
+            print(f"⚠ {error_count} errors encountered")
+        stats = schedule.get_statistics()
+        print(f"\nTree Type: {stats['tree_type']}")
+        print(f"Total Courses: {stats['course_count']}")
+        print(f"Tree Height: {stats['height']}")
+    except FileNotFoundError as e:
+        print(f"\n✗ Error: {e}")
+    except Exception as e:
+        print(f"\n✗ Unexpected error: {e}")
+
+
+def search_by_code(schedule):
+    print("\n--- Search by Course Code ---")
+    print("Format: SUBJECT-CATALOG-SECTION (e.g., CS-2114-001)")
+    subject = input("Enter subject code: ").strip().upper()
+    catalog = input("Enter catalog number: ").strip()
+    section = input("Enter section: ").strip()
+    result = schedule.search_by_course_code(subject, catalog, section)
+    if result:
+        print("\n✓ Course found:")
+        print("-" * 70)
+        print(result)
+        print("-" * 70)
+    else:
+        print(f"\n✗ Course {subject}-{catalog}-{section} not found")
+
+
+def display_all_courses(schedule):
+    print("\n--- All Courses (Sorted by Key) ---")
+    courses = schedule.get_all_courses()
+    if not courses:
+        print("No courses loaded.")
+        return
+    print(f"\nTotal courses: {len(courses)}")
+    print("-" * 70)
+    if len(courses) > 20:
+        response = input(f"\nDisplay all {len(courses)} courses? (y/n, default=n): ").strip().lower()
+        if response != 'y':
+            print("\nShowing first 20 courses...")
+            courses = courses[:20]
+    for key, item in courses:
+        print(item)
+    print("-" * 70)
+
+
+def search_by_subject(schedule):
+    print("\n--- Search by Subject ---")
+    subject = input("Enter subject code (e.g., CS, MATH): ").strip().upper()
+    results = schedule.search_by_subject(subject)
+    if results:
+        print(f"\n✓ Found {len(results)} course(s) in {subject}:")
+        print("-" * 70)
+        for item in results:
+            print(item)
+        print("-" * 70)
+    else:
+        print(f"\n✗ No courses found for subject {subject}")
+
+
+def search_by_instructor(schedule):
+    print("\n--- Search by Instructor ---")
+    instructor = input("Enter instructor name (partial match ok): ").strip()
+    results = schedule.search_by_instructor(instructor)
+    if results:
+        print(f"\n✓ Found {len(results)} course(s) taught by '{instructor}':")
+        print("-" * 70)
+        for item in results:
+            print(item)
+        print("-" * 70)
+    else:
+        print(f"\n✗ No courses found for instructor '{instructor}'")
+
+
+def display_statistics(schedule):
+    print("\n--- Tree Statistics ---")
+    stats = schedule.get_statistics()
+    print("-" * 70)
+    print(f"Tree Type:       {stats['tree_type']}")
+    print(f"Course Count:    {stats['course_count']}")
+    print(f"Tree Height:     {stats['height']}")
+    print("-" * 70)
+    if stats['course_count'] > 0:
+        print("\nTree Height Analysis:")
+        print(f"  • Empty tree has height -1")
+        print(f"  • Single node has height 0")
+        print(f"  • Current height represents {stats['height']} edge(s) on longest path")
+        if stats['course_count'] > 0:
+            min_height = math.floor(math.log2(stats['course_count']))
+            print(f"  • Theoretical minimum height for {stats['course_count']} nodes: {min_height}")
+            if stats['tree_type'] == 'BST':
+                print(f"  • BST can have height up to {stats['course_count'] - 1} (worst case)")
+            else:
+                print(f"  • AVL maintains balanced height ≈ 1.44 × log₂(n)")
+
+
+def switch_tree_type(current_schedule):
+    print("\n--- Switch Tree Type ---")
+    current_type = current_schedule.get_tree_type()
+    new_type = 'AVL' if current_type == 'BST' else 'BST'
+    print(f"Current tree type: {current_type}")
+    print(f"Switch to: {new_type}")
+    response = input("\nThis will create a new tree. Continue? (y/n): ").strip().lower()
+    if response == 'y':
+        new_schedule = Schedule(tree_type=new_type)
+        if current_schedule.get_course_count() > 0:
+            print("\nNote: Previous data not transferred. Please reload CSV file.")
+        print(f"\n✓ Switched to {new_type} tree")
+        return new_schedule
+    else:
+        print("\nSwitch cancelled.")
+        return current_schedule
+
+
+def compare_tree_heights(schedule):
+    print("\n--- Compare BST vs AVL Heights ---")
+    if schedule.get_course_count() == 0:
+        print("✗ No data loaded. Please load CSV data first.")
+        return
+    current_type = schedule.get_tree_type()
+    current_height = schedule.get_height()
+    current_count = schedule.get_course_count()
+    print(f"\nCurrent tree ({current_type}):")
+    print(f"  • Courses: {current_count}")
+    print(f"  • Height: {current_height}")
+    print("\nTo compare with the other tree type:")
+    print("  1. Note current settings")
+    print("  2. Use option 7 to switch tree type")
+    print("  3. Reload the same CSV file")
+    print("  4. Compare the heights")
+    print("\nExpected Results:")
+    print("  • BST: Height varies based on insertion order")
+    print("    - Best case: ≈ log₂(n)")
+    print("    - Worst case: n-1 (if sorted data)")
+    print("  • AVL: Height always balanced")
+    print("    - Guaranteed: ≈ 1.44 × log₂(n)")
+
+
+def main():
+    print_header()
+    print("\nWelcome to the Course Schedule System!")
+    schedule = Schedule(tree_type='BST')
+    print(f"\nInitialized with BST (Binary Search Tree)")
+    
+    while True:
+        print_menu()
+        choice = input("\nEnter your choice (1-9): ").strip()
+        
+        if choice == '1':
+            load_csv_data(schedule)
+        elif choice == '2':
+            if schedule.get_course_count() == 0:
+                print("\n✗ No data loaded. Please load CSV data first (option 1).")
+            else:
+                search_by_code(schedule)
+        elif choice == '3':
+            if schedule.get_course_count() == 0:
+                print("\n✗ No data loaded. Please load CSV data first (option 1).")
+            else:
+                display_all_courses(schedule)
+        elif choice == '4':
+            if schedule.get_course_count() == 0:
+                print("\n✗ No data loaded. Please load CSV data first (option 1).")
+            else:
+                search_by_subject(schedule)
+        elif choice == '5':
+            if schedule.get_course_count() == 0:
+                print("\n✗ No data loaded. Please load CSV data first (option 1).")
+            else:
+                search_by_instructor(schedule)
+        elif choice == '6':
+            display_statistics(schedule)
+        elif choice == '7':
+            schedule = switch_tree_type(schedule)
+        elif choice == '8':
+            compare_tree_heights(schedule)
+        elif choice == '9':
+            print("\n" + "=" * 70)
+            print("Thank you for using the Course Schedule System!")
+            print("=" * 70)
+            break
+        else:
+            print("\n✗ Invalid choice. Please enter a number between 1 and 9.")
+        
+        if choice in ['1', '2', '3', '4', '5', '6', '8']:
+            input("\nPress Enter to continue...")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\n\nProgram interrupted by user. Goodbye!")
+    except Exception as e:
+        print(f"\n\nUnexpected error: {e}")
+
+
+# ==================== test_trees.py ====================
+"""
+test_trees.py
+Test file to verify height() implementations.
+"""
+
+from search_trees import BSTMap, AVLTreeMap
+
+
+def test_bst_height():
+    print("=" * 60)
+    print("Testing BST Height Implementation")
+    print("=" * 60)
+    
+    bst = BSTMap()
+    assert bst.height() == -1, "Empty tree should have height -1"
+    print("✓ Test 1 passed: Empty tree has height -1")
+    
+    bst.insert(5, "five")
+    assert bst.height() == 0, "Single node should have height 0"
+    print("✓ Test 2 passed: Single node has height 0")
+    
+    bst.insert(3, "three")
+    assert bst.height() == 1, "Tree with 2 nodes should have height 1"
+    print("✓ Test 3 passed: Two nodes has height 1")
+    
+    bst.insert(7, "seven")
+    assert bst.height() == 1, "Balanced tree with 3 nodes should have height 1"
+    print("✓ Test 4 passed: Balanced tree (3 nodes) has height 1")
+    
+    bst2 = BSTMap()
+    for i in [5, 4, 3, 2, 1]:
+        bst2.insert(i, str(i))
+    height = bst2.height()
+    assert height == 4, f"Left-skewed tree should have height 4, got {height}"
+    print("✓ Test 5 passed: Left-skewed tree (5 nodes) has height 4")
+    
+    bst3 = BSTMap()
+    for i in [1, 2, 3, 4, 5]:
+        bst3.insert(i, str(i))
+    height = bst3.height()
+    assert height == 4, f"Right-skewed tree should have height 4, got {height}"
+    print("✓ Test 6 passed: Right-skewed tree (5 nodes) has height 4")
+    
+    print("\n✓ All BST height tests passed!\n")
+
+
+def test_avl_height():
+    print("=" * 60)
+    print("Testing AVL Height Implementation")
+    print("=" * 60)
+    
+    avl = AVLTreeMap()
+    assert avl.height() == -1, "Empty tree should have height -1"
+    print("✓ Test 1 passed: Empty AVL tree has height -1")
+    
+    avl.insert(5, "five")
+    assert avl.height() == 0, "Single node should have height 0"
+    print("✓ Test 2 passed: Single node has height 0")
+    
+    avl.insert(3, "three")
+    assert avl.height() == 1, "Tree with 2 nodes should have height 1"
+    print("✓ Test 3 passed: Two nodes has height 1")
+    
+    avl.insert(7, "seven")
+    height = avl.height()
+    assert height <= 1, f"AVL tree with 3 nodes should have height ≤ 1, got {height}"
+    print(f"✓ Test 4 passed: AVL tree (3 nodes) has height {height}")
+    
+    avl2 = AVLTreeMap()
+    for i in range(1, 16):
+        avl2.insert(i, str(i))
+    height = avl2.height()
+    assert height <= 5, f"AVL tree with 15 nodes should have height ≤ 5, got {height}"
+    print(f"✓ Test 5 passed: AVL tree (15 sorted nodes) has height {height}")
+    
+    print("\n✓ All AVL height tests passed!\n")
+
+
+def main():
+    print("\n" + "=" * 60)
+    print("TREE HEIGHT IMPLEMENTATION TESTS")
+    print("=" * 60 + "\n")
+    
+    try:
+        test_bst_height()
+        test_avl_height()
+        print("=" * 60)
+        print("ALL TESTS PASSED SUCCESSFULLY!")
+        print("=" * 60)
+    except AssertionError as e:
+        print(f"\n✗ Test failed: {e}")
+        return False
+    except Exception as e:
+        print(f"\n✗ Unexpected error: {e}")
+        return False
+    return True
+
+
+if __name__ == "__main__":
+    success = main()
+    exit(0 if success else 1)
